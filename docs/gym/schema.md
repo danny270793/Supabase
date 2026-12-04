@@ -47,6 +47,16 @@ The app saves a routine or a workout with all its children in one transaction. P
 | `gym_save_routine(p_routine jsonb)` | Upserts the routine and replaces its `gym_routine_exercises`. |
 | `gym_delete_routine(p_id uuid)` | Soft-deletes the routine and removes its weekly plan days. |
 | `gym_save_workout(p_workout jsonb)` | Upserts the workout and replaces its exercises and sets. |
+| `gym_apply_action(p_action_id uuid, p_items jsonb)` | The iOS app's local-first sync (see below). `security definer`, uses `auth.uid()`. |
+
+### `gym_apply_action`
+
+One user action is one call: every item is applied in a single transaction, in array order, and `gym_applied_actions` (`userId`, `id`) remembers the action id, so sending it again answers `duplicate` and writes nothing. Items are `{entity, op, id, row, fields, restore}` with entity `exercise`, `routine`, `plan_day`, `workout`, `food`, `sleep` or `profile`. Only whitelisted columns are read, and rows must belong to the caller (another user's row raises 42501).
+
+- An update sends `fields` (the changed columns); only those are written, so edits of different fields are both kept and the newest write wins per field. A routine or workout `row` carries its `exercises` (and sets) and replaces them as a whole when `exercises` is in `fields`, or on create.
+- The only conflict is editing a row soft-deleted elsewhere: the answer is `{status: conflict, conflicts: [ids]}` and nothing is written. A delete always wins. `restore: true` ("keep mine") brings the row back.
+- The answer is `{status: applied, updatedAt: {id: stamp}}`, with the server `updatedAt` (UTC, microseconds) of every upserted row.
+- Deleting a routine also clears its `gym_weekly_plan` days. `plan_day` is deleted for real (no `deletedAt`). The Flutter app keeps using the older RPCs and tables.
 
 ## Storage
 
