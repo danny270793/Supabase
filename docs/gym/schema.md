@@ -21,7 +21,7 @@ erDiagram
 | `gym_weekly_plan` | `weekday` 1 (Monday) .. 7 → routine. No row = rest day. PK (`userId`, `weekday`). |
 | `gym_workouts` | A logged day: `date`, title, notes, `finishedAt` (null = in progress), optional `routineId` it started from. |
 | `gym_workout_exercises` | Ordered exercises of a workout, with the plan snapshot (`plannedSets`, `plannedReps`, `plannedLoad`; null when added ad hoc). |
-| `gym_workout_sets` | Ordered sets: `reps`, `load`, `completed`. Only completed sets count in stats. |
+| `gym_workout_sets` | Ordered sets: `reps`, `load`, `completed`, and `restSeconds` (rest after the set, 0..1200; NULL = not recorded; a new set without a rest gets 150 = 2:30). Only completed sets count in stats. |
 
 - Every table has `"userId"` and the same four RLS policies (`auth.uid() = "userId"`); `anon` has no access.
 - Child rows reference their parent and exercise through (`id`, `"userId"`), so a row cannot point at another user's data.
